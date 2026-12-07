@@ -2,13 +2,23 @@
 
 My goal in this competition was to predict the age specified in the prompt for each generated portrait. Kaggle measures prediction error using root mean squared error (RMSE) in years. Lower is better.
 
-## Data
+## The data I used
 
 I used the official competition data. The original ZIP contains 424 labeled training images and 48 of the 96 images listed in `test.csv`. The separately released test ZIP contains the other 48. I used the ages in `training.csv` to fit the regression models. Both data archives are available through the [competition Data tab](https://www.kaggle.com/competitions/cap6415-competition-generative-prompt-age-estimation/data).
 
-## Models and results
+## What my CSV represents
 
-### Version 1 — ResNet-18
+I used the prompt age as the prediction target. For example, if the generator was asked for a portrait of a 45-year-old, the target is 45 even if the portrait looks younger or older. This matters because a general face-age model can give a useful signal while still making systematic errors on generated images. The regression step lets me fit that signal to the ages in the competition's training data.
+
+I used `test.csv` as the source of truth for output rows. The `Image` column contains the requested JPEG filenames, and the `Age` column contains my model's predicted ages. I kept the filenames in the order used by Kaggle. The earlier public files contain the training mean for test images that were unavailable at the time. For my final file, both official archives together provided all 96 requested images.
+
+## How I compared my models
+
+I evaluated predictions with RMSE. I square each prediction error, average the squared errors, and take the square root. That calculation gives larger misses more influence and expresses the final result in years. I used the mean training age as a baseline because it gives a reference point for how much information the images add.
+
+For local validation, I split the labeled images into five folds. For each run I fitted the age regressor on four folds and predicted the fifth, repeating this until each labeled image had a held-out prediction. I used those errors to compare feature combinations and settings. Because I used the local results to choose the model, I report them as model-selection results. Kaggle's public scores come from a separate set of hidden labels.
+
+### Version 1 — My ResNet-18 baseline
 
 My first model used a pretrained ResNet-18 to extract a 512-dimensional feature vector from each portrait. The preprocessing resized, center-cropped, and normalized each image. I averaged the features from the original and horizontally flipped image. I then used kernel ridge regression to predict age from those features.
 
@@ -26,11 +36,15 @@ I compared a mean-age baseline with linear and radial basis function (RBF) kerne
 
 My first Kaggle submission scored **9.63 public RMSE**.
 
-### Version 2 — DINOv2 and age features
+I kept the image feature extractor fixed and fitted the age regressor using the competition labels. Kernel ridge regression uses similarities between image features to make predictions. The linear kernel works directly with feature similarity, while the RBF kernel lets the relationship vary more flexibly with distance. Regularization limits how closely the model follows individual training examples.
+
+### Version 2 — How I added DINOv2 and age features
 
 For my second submission, I used pretrained [DINOv2 Small](https://huggingface.co/facebook/dinov2-small) and a [ViT age classifier](https://huggingface.co/nateraw/vit-age-classifier). The regression models used class tokens, average patch tokens, and the age classifier's probability vector. I used the same five folds as version 1 to compare feature combinations. The best single model scored 5.710 locally. The selected three-model average scored **5.661 locally** and **5.50 on Kaggle's public leaderboard**.
 
-### Version 3 — Final model
+The DINOv2 features gave me a general description of each portrait, while the age classifier added information specific to age. I compared those sources alone and together on the same validation folds. I used the average of three regressors because it performed better locally than the strongest single model I tested for this version.
+
+### Version 3 — What I used for my final submission
 
 For my final submission, I used an ensemble that combines features from DINOv2 Small, DINOv2 Base, and the ViT age classifier. It uses both full portraits and upper-center crops, with features from multiple layers. I compared direct age regression with age-class targets using two five-fold splits, with seeds 42 and 137. The selected ensemble averages three kernel ridge regressors. Those same validation splits informed model selection.
 
@@ -40,6 +54,8 @@ For my final submission, I used an ensemble that combines features from DINOv2 S
 | Version 3 | 5.406 | 5.288 | **4.70** |
 
 I ran the final script locally to generate `submission_final.csv`. It preserves the predictions from my 4.70 public submission for the first 48 images and uses the same ensemble to predict the remaining 48.
+
+The upper-center crops reduced the amount of background in some views, while the full portraits retained context. I compared combining the two views with using full portraits alone. I also compared direct regression with predicting a distribution over the training ages. The final ensemble used direct regression and combined feature sets from whole-image, crop, and intermediate-layer representations.
 
 ## My Kaggle submissions
 
@@ -54,25 +70,25 @@ I selected `submission_final.csv` for private scoring. It earned the same public
 
 ## Reproduce my four Kaggle submissions
 
-I used Windows, Python 3.13.15, and a CPU. To reproduce my results, open the folder that contains the Python scripts in File Explorer. Click the address bar, type `powershell`, and press Enter.
+I used Windows, Python 3.13.15, and a CPU. I opened the folder containing my Python scripts in File Explorer, clicked the address bar, typed `powershell`, and pressed Enter.
 
-### 1. Set up Python and point to the data
+### 1. How I set up Python and located my data
 
-Create the environment and install the packages once per folder.
+I created a virtual environment in that folder and installed the packages listed in `requirements.txt`. I only need to repeat this setup if I use a new folder or environment.
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Leave the two official ZIP files in Downloads. Set these paths in PowerShell and adjust the filenames if your downloads use different names.
+I kept both official ZIP files in Downloads and set their paths in PowerShell. If my downloaded filenames differ, I update the corresponding path before running the scripts.
 
 ```powershell
 $originalZip = "$env:USERPROFILE\Downloads\cap6415-competition-generative-prompt-age-estimation.zip"
 $testZip = "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip"
 ```
 
-### 2. Run the command for the CSV you want
+### 2. The commands I use to generate each CSV
 
 **First public submission (9.63 public RMSE)**
 
@@ -99,3 +115,8 @@ $testZip = "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip
 ```
 
 Each command writes its CSV in the current folder. The first run for each model downloads its pretrained weights and may take several minutes. The public commands use the original archive and fill unavailable images with the mean training age of 52.14. The final command uses both ZIPs and produces image-based predictions for all 96 rows. It verifies the header, filename order, and numeric predictions, then prints **Verified 96 predictions**.
+
+
+## What I checked for my final submission
+
+I checked that the two official archives covered all requested test images and that my CSV contained exactly 96 prediction rows. I kept the original filename order, and I verified that every age was finite. I uploaded the final CSV to Kaggle and selected it for private scoring. I included that same CSV in this repository alongside the scripts and setup instructions so the result can be reproduced.
