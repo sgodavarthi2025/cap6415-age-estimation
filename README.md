@@ -64,4 +64,24 @@ The second script uses fixed public pretrained [DINOv2 Small](https://huggingfac
 
 For the complete release, run the same script with the updated archive, change the output to submission_final.csv, and omit --public.
 
-The selected three-model average achieved **5.661 years local RMSE**. The best single combined-feature model scored 5.710. The earlier ResNet-18 model scored 9.264 using the same folds. Kaggle's score for the second file is pending.
+The selected three-model average achieved **5.661 years local RMSE**. The best single combined-feature model scored 5.710. The earlier ResNet-18 model scored 9.264 using the same folds. Kaggle public RMSE for the second file was **5.50** (reported by the participant).
+
+## Third model
+
+Version 3 extracts class and average patch features from multiple layers of DINOv2 Small, DINOv2 Base, and the ViT age classifier. It uses whole portraits and fixed upper-center crops for DINOv2 Small and the age classifier. Kernel ridge regression combines image similarities and age-class probabilities. Model selection compared direct regression and age-class targets on two five-fold splits (seeds 42 and 137). The selected ensemble averages three regression models. It achieved local RMSE of 5.406 and 5.288 years, versus 5.661 and 5.656 for version 2 on those same splits. These splits informed selection. Kaggle public RMSE for version 3 was **4.70** (reported by the participant).
+
+```powershell
+.\.venv\Scripts\python.exe build_submission_v3.py data/competition.zip submission_public_v3.csv --public
+```
+
+The first run downloads the pinned pretrained weights. For final scoring, use the complete archive, change the output path to submission_final.csv, and omit --public. The public file uses the training mean for missing images.
+
+## Generate the final CSV from the two official downloads
+
+Download the original competition data and the separately released GenerativePromptAgeEstimation-testset.zip. Keep both ZIPs local. After installing requirements, run this in PowerShell in the repository folder. Adjust the paths if your download filenames differ.
+
+```powershell
+.\.venv\Scripts\python.exe run_final_submission.py "$env:USERPROFILE\Downloads\cap6415-competition-generative-prompt-age-estimation.zip" "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip"
+```
+
+The launcher combines the archives temporarily, checks all 96 requested images, and runs the version 3 ensemble used for the 4.70 public score. It verifies the output header, filename order, and finite ages before saving submission_final.csv. Kaggle determines the final private RMSE. The December 7 course announcement asks students to select their final submission on Kaggle for private scoring and upload the final CSV to GitHub.

@@ -7,3 +7,6 @@ data/
 *.png
 *.pth
 *.csv
+*.npz
+!submission_final.csv
+.cap6415-*/
