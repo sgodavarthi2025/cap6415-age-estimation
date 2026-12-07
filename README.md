@@ -39,31 +39,63 @@ For my final submission, I used an ensemble that combines features from DINOv2 S
 | Version 2 | 5.661 | 5.656 | 5.50 |
 | Version 3 | 5.406 | 5.288 | **4.70** |
 
-I ran the final script locally to generate `submission_final.csv`. It preserves the predictions from my 4.70 public submission for the first 48 images and uses the same ensemble to predict the remaining 48. Kaggle calculates the private score from hidden labels.
+I ran the final script locally to generate `submission_final.csv`. It preserves the predictions from my 4.70 public submission for the first 48 images and uses the same ensemble to predict the remaining 48.
 
-## Reproduce my final CSV
+## My Kaggle submissions
 
-I used Windows, Python 3.13.15, and a CPU. From PowerShell in this repository, create the environment and install the dependencies.
+| File I submitted | Public RMSE | Selected for private scoring |
+| --- | ---: | --- |
+| `submission_public.csv` | 9.63 | No |
+| `submission_public_v2.csv` | 5.50 | No |
+| `submission_public_v3.csv` | 4.70 | No |
+| `submission_final.csv` | **4.70** | **Yes** |
+
+I selected `submission_final.csv` for private scoring. It earned the same public score as version 3 because it kept the same predictions for the public images. The table shows public scores. Kaggle calculates the private score from hidden labels.
+
+## Reproduce my four Kaggle submissions
+
+I used Windows, Python 3.13.15, and a CPU. To reproduce my results, open the folder that contains the Python scripts in File Explorer. Click the address bar, type `powershell`, and press Enter.
+
+### 1. Set up Python and point to the data
+
+Create the environment and install the packages once per folder.
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-With both official ZIPs in Downloads, run the command below. Adjust the paths if your downloaded filenames differ. The first run downloads the pretrained weights.
+Leave the two official ZIP files in Downloads. Set these paths in PowerShell and adjust the filenames if your downloads use different names.
 
 ```powershell
-.\.venv\Scripts\python.exe run_final_submission.py "$env:USERPROFILE\Downloads\cap6415-competition-generative-prompt-age-estimation.zip" "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip"
+$originalZip = "$env:USERPROFILE\Downloads\cap6415-competition-generative-prompt-age-estimation.zip"
+$testZip = "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip"
 ```
 
-The script checks that all 96 requested images are available. It writes `submission_final.csv` with the `Image,Age` header and one row per image in the original test order.
+### 2. Run the command for the CSV you want
 
-## Reproduce my earlier public runs
-
-Place the original competition ZIP at `data/competition.zip`, or substitute its actual path. Public mode fills unavailable images with the training mean, 52.14 years for the archive I used.
+**First public submission (9.63 public RMSE)**
 
 ```powershell
-.\.venv\Scripts\python.exe build_submission.py data/competition.zip submission_public.csv --public
-.\.venv\Scripts\python.exe build_submission_v2.py data/competition.zip submission_public_v2.csv --public
-.\.venv\Scripts\python.exe build_submission_v3.py data/competition.zip submission_public_v3.csv --public
+.\.venv\Scripts\python.exe build_submission.py $originalZip submission_public.csv --public
 ```
+
+**Second public submission (5.50 public RMSE)**
+
+```powershell
+.\.venv\Scripts\python.exe build_submission_v2.py $originalZip submission_public_v2.csv --public
+```
+
+**Third public submission (4.70 public RMSE)**
+
+```powershell
+.\.venv\Scripts\python.exe build_submission_v3.py $originalZip submission_public_v3.csv --public
+```
+
+**Final submission (4.70 public RMSE, selected for private scoring)**
+
+```powershell
+.\.venv\Scripts\python.exe run_final_submission.py $originalZip $testZip
+```
+
+Each command writes its CSV in the current folder. The first run for each model downloads its pretrained weights and may take several minutes. The public commands use the original archive and fill unavailable images with the mean training age of 52.14. The final command uses both ZIPs and produces image-based predictions for all 96 rows. It verifies the header, filename order, and numeric predictions, then prints **Verified 96 predictions**.
