@@ -117,6 +117,12 @@ $testZip = "$env:USERPROFILE\Downloads\GenerativePromptAgeEstimation-testset.zip
 Each command writes its CSV in the current folder. The first run for each model downloads its pretrained weights and may take several minutes. The public commands use the original archive and fill unavailable images with the mean training age of 52.14. The final command uses both ZIPs and produces image-based predictions for all 96 rows. It verifies the header, filename order, and numeric predictions, then prints **Verified 96 predictions**.
 
 
+## How I reproduced my final submission in Colab
+
+I included a [standalone notebook](CAP_6415_Final_Submission_File.ipynb) with my final prediction workflow. I uploaded both official ZIPs to Colab's Files panel and ran the notebook from top to bottom. The notebook contains the model and prediction code it needs, installs the pinned Python packages, and downloads the pretrained weights on the first run.
+
+My saved notebook output shows that the regenerated CSV contained all 96 predictions and matched my submitted file byte for byte. The last cell saves and downloads `submission_final.csv`.
+
 ## What I checked for my final submission
 
 I checked that the two official archives covered all requested test images and that my CSV contained exactly 96 prediction rows. I kept the original filename order, and I verified that every age was finite. I uploaded the final CSV to Kaggle and selected it for private scoring. I included that same CSV in this repository alongside the scripts and setup instructions so the result can be reproduced.
